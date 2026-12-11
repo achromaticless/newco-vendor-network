@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import type { Mode, PromptVersion, User, VendorRecord } from '../server/types.ts';
 import { Review } from './review.tsx';
 import {
-  ApiError, AS_OF, companyName, day, preparedBy, PriceCard, request, StatusBadges, Title,
+  ApiError, AS_OF, companyName, day, needsLicense, preparedBy, PriceCard, request, StatusBadges, Title,
   type Api, type Session,
 } from './shared.tsx';
 import './styles.css';
@@ -301,7 +301,7 @@ function Approved({ api }: { api: Api }) {
           <div className="prices">{r.draft.pricing.map((p, i) => <PriceCard key={i} price={p} />)}</div>
           <p>
             Insurance to {day(r.draft.insurance.expiry)}
-            {r.draft.category === 'HVAC' && ` · License to ${day(r.draft.license.expiry)}`}
+            {needsLicense(r.draft.category) && ` · License to ${day(r.draft.license.expiry)}`}
           </p>
           <p>{[r.draft.contactName, r.draft.email, r.draft.phone].filter(Boolean).join(' · ')}</p>
           <p className="dim">Approved by {r.approvedBy} on {day(r.approvedAt ?? '')}</p>

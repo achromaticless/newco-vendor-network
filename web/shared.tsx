@@ -31,6 +31,7 @@ export async function request<T>(token: string, path: string, method = 'GET', bo
 export const AS_OF = policy.as_of_date;
 export const CATEGORIES = policy.service_categories;
 export const TARGET_AREA = policy.target_service_area;
+export const needsLicense = (category: string) => policy.license_required_categories.includes(category);
 
 const DATE: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', year: 'numeric' };
 /** Date-only strings are shown in UTC so they do not shift a day west of Greenwich. */

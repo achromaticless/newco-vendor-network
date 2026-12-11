@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BASES, type Basis, type Correction, type Draft, type Flag, type PriceItem, type VendorRecord } from '../server/types.ts';
 import {
-  ApiError, AS_OF, BASIS_LABEL, CATEGORIES, companyName, day, preparedBy, PriceCard, priceSentence,
+  ApiError, AS_OF, BASIS_LABEL, CATEGORIES, companyName, day, needsLicense, preparedBy, PriceCard, priceSentence,
   StatusBadges, TARGET_AREA, Title, type Api,
 } from './shared.tsx';
 
@@ -80,8 +80,8 @@ export function Review({ api, id, staff, onApproved }: Props) {
   const inContact = (f: string) => ['company', 'contactName', 'email', 'phone'].includes(f);
   const inService = (f: string) => ['category', 'serviceAreas', 'availability'].includes(f);
   const inPricing = (f: string) => f.startsWith('pricing');
-  const isHvac = form.category === 'HVAC';
-  const otherFlags = flagsFor((f) => !inContact(f) && !inService(f) && !inPricing(f) && f !== 'insurance' && !(f === 'license' && isHvac));
+  const licensed = needsLicense(form.category);
+  const otherFlags = flagsFor((f) => !inContact(f) && !inService(f) && !inPricing(f) && f !== 'insurance' && !(f === 'license' && licensed));
 
   const quote = (text: string) => {
     const n = citations.find((c) => c.quote === text)?.n;
@@ -275,7 +275,7 @@ export function Review({ api, id, staff, onApproved }: Props) {
             </fieldset>
 
             {evidence('insurance', 'Insurance')}
-            {isHvac ? evidence('license', 'License') : <p className="dim">A license is only required for HVAC.</p>}
+            {licensed ? evidence('license', 'License') : <p className="dim">This category does not require a license.</p>}
           </fieldset>
 
           {!form.serviceAreas.length && !areas && staff && <p className="dim">Approval needs explicit {TARGET_AREA} coverage.</p>}
@@ -330,7 +330,7 @@ function Checklist({ record: { draft, blockers } }: { record: VendorRecord }) {
     ['Pricing', !blocked('At least one pricing')],
     ['Insurance', !blocked('Insurance')],
   ];
-  if (draft.category === 'HVAC') items.push(['License', !blocked('License')]);
+  if (needsLicense(draft.category)) items.push(['License', !blocked('License')]);
   return (
     <ul className="checklist" aria-label="Approval checklist">
       {items.map(([name, ok]) => (
