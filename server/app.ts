@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import type { DatabaseSync } from 'node:sqlite';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { checkCitations, parseDraft } from './policy.ts';
@@ -162,6 +163,7 @@ export function createApp(db: DatabaseSync) {
   app.use('/api', () => {
     throw new HttpError(404, 'Not found.');
   });
+  app.use(express.static(fileURLToPath(new URL('../dist', import.meta.url)))); // the built UI
 
   app.use((error: any, _req: Request, res: Response, _next: NextFunction) => {
     const status: number = error.status ?? 500;

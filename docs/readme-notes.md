@@ -43,3 +43,4 @@ only review. To confirm: does the office also receive packets by email and need 
 2. Cause: the model stitched non-adjacent sentences into one quote.
 3. Edit: added "one unbroken passage... Never join separate sentences" to the prompt.
 4. Re-ran all three packets: no citation flags. Test 2b now checks this on the recorded output.
+- Block 4 (React UI from the approved design) done Dec 10, ~21:01 CST. Full flow checked in a headless browser.
