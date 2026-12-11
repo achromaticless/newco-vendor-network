@@ -1,30 +1,26 @@
 // Creating and reading vendor records. Shared by the API and the seed script.
 import type { DatabaseSync } from 'node:sqlite';
-import { fixtureDraft } from './fixtures.ts';
-import { approvalBlockers, checkCitations, emptyDraft, parseDraft } from './policy.ts';
+import { prepareDraft } from './agent.ts';
+import { approvalBlockers, emptyDraft } from './policy.ts';
 import type { Draft, Mode, PromptVersion, VendorRecord } from './types.ts';
 
-function prepareDraft(text: string, mode: Mode): { draft: Draft; model: string } {
-  if (mode === 'live') throw new Error('The live model is not available yet.');
-  return { draft: checkCitations(parseDraft(fixtureDraft(text)), text), model: 'SIMULATED fixture' };
-}
-
 /** A model failure still saves the source with an empty draft, so staff can fill it in by hand. */
-export function createRecord(db: DatabaseSync, vendorId: string, text: string, mode: Mode, promptVersion: PromptVersion) {
+export async function createRecord(db: DatabaseSync, vendorId: string, text: string, mode: Mode, promptVersion: PromptVersion) {
   let draft = emptyDraft();
   let model: string | null = null;
+  let trace: unknown[] = [];
   let aiError: string | null = null;
   if (mode !== 'manual') {
     try {
-      ({ draft, model } = prepareDraft(text, mode));
+      ({ draft, model, trace } = await prepareDraft(text, mode, promptVersion));
     } catch (error) {
       aiError = (error as Error).message;
     }
   }
   const { lastInsertRowid } = db
     .prepare(
-      `INSERT INTO records (vendor_id, source_text, draft, suggestion, mode, prompt_version, model, ai_error, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO records (vendor_id, source_text, draft, suggestion, mode, prompt_version, model, trace, ai_error, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     )
     .run(
       vendorId,
@@ -34,6 +30,7 @@ export function createRecord(db: DatabaseSync, vendorId: string, text: string, m
       mode,
       mode === 'manual' ? null : promptVersion,
       model,
+      trace.length ? JSON.stringify(trace) : null,
       aiError,
       new Date().toISOString(),
     );

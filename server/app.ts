@@ -68,7 +68,7 @@ export function createApp(db: DatabaseSync) {
   });
 
   // Intake. Only vendors submit, always for their own vendor.
-  app.post('/api/records', (req, res) => {
+  app.post('/api/records', async (req, res) => {
     const user: User = res.locals.user;
     if (!user.vendorId) throw new HttpError(403, 'Only vendors can submit an intake.');
     const { text, mode = 'live', promptVersion = 'v2' } = req.body ?? {};
@@ -76,7 +76,7 @@ export function createApp(db: DatabaseSync) {
     if (text.length > 20_000) throw new HttpError(400, 'The packet is longer than 20,000 characters.');
     if (!['live', 'fixture', 'manual'].includes(mode)) throw new HttpError(400, 'Unknown intake mode.');
     if (!['v1', 'v2'].includes(promptVersion)) throw new HttpError(400, 'Unknown prompt version.');
-    const id = createRecord(db, user.vendorId, text, mode, promptVersion);
+    const id = await createRecord(db, user.vendorId, text, mode, promptVersion);
     send(res.status(201), id);
   });
 

@@ -9,6 +9,7 @@
     "seed": "node server/seed.ts",
     "start": "node --env-file-if-exists=.env server/index.ts",
     "test": "node --test test/*.test.ts",
+    "trace": "node --env-file-if-exists=.env server/trace.ts",
     "typecheck": "tsc"
   },
   "dependencies": {

@@ -1,9 +1,11 @@
 // The three outcomes the brief requires. Fixture mode and an in-memory database: no API key needed.
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test, type TestContext } from 'node:test';
 import packets from '../data/vendor_packets.json' with { type: 'json' };
 import { createApp } from '../server/app.ts';
 import { openDb } from '../server/db.ts';
+import { checkCitations, parseDraft } from '../server/policy.ts';
 import { createRecord } from '../server/records.ts';
 
 const [vn001, vn002, vn003] = packets.map((p) => p.text);
@@ -65,7 +67,7 @@ test('2. pricing basis and qualifiers survive extraction and saving', async (t) 
   const ids = [
     (await call(vendorA, 'POST', '/records', { text: vn001, mode: 'fixture' })).body.id,
     (await call(vendorB, 'POST', '/records', { text: vn002, mode: 'fixture' })).body.id,
-    createRecord(db, 'vendor-003', vn003, 'fixture', 'v2'),
+    await createRecord(db, 'vendor-003', vn003, 'fixture', 'v2'),
   ];
   const read = async (id: number) => (await call(staff, 'GET', `/records/${id}`)).body;
   const [hvac, garden, clean] = await Promise.all(ids.map(read));
@@ -98,6 +100,22 @@ test('2. pricing basis and qualifiers survive extraction and saving', async (t) 
   assert.equal((await call(staff, 'PUT', `/records/${garden.id}`, { draft: invented, reason: 'x' })).status, 400);
 });
 
+test('2b. recorded real model output keeps basis and qualifiers, with citations found in the source', () => {
+  const expected = [
+    ['hourly', 'per_visit', 'quote_required'],
+    ['starting_at', 'quote_required'],
+    ['estimate_range'],
+  ];
+  [vn001, vn002, vn003].forEach((source, i) => {
+    const recorded = JSON.parse(readFileSync(`docs/traces/VN-00${i + 1}-v2.json`, 'utf8'));
+    const args = recorded.trace.at(-1).toolCalls.find((c: any) => c.name === 'submit_draft').args;
+    const draft = checkCitations(parseDraft(args), source);
+    assert.deepEqual(draft.pricing.map((p) => p.basis), expected[i]);
+    assert.ok(draft.pricing.filter((p) => p.basis === 'quote_required').every((p) => p.amount === null));
+    assert.deepEqual(draft.flags.filter((f) => f.message.startsWith('The cited text')), []);
+  });
+});
+
 test('3. missing or expired required credentials block approval', async (t) => {
   const { db, call, vendorA, staff } = await start(t);
   const verify = (id: number, evidence: string) => call(staff, 'POST', `/records/${id}/verify`, { evidence, verified: true });
@@ -108,7 +126,7 @@ test('3. missing or expired required credentials block approval', async (t) => {
   };
 
   // Expired insurance blocks even after staff marks it reviewed.
-  const expired = createRecord(db, 'vendor-003', vn003, 'fixture', 'v2');
+  const expired = await createRecord(db, 'vendor-003', vn003, 'fixture', 'v2');
   await verify(expired, 'insurance');
   const blocked = await approve(expired);
   assert.equal(blocked.status, 422);

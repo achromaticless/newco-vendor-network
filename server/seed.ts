@@ -6,6 +6,6 @@ import { createRecord } from './records.ts';
 
 rmSync(DB_PATH, { force: true });
 const db = openDb();
-createRecord(db, 'vendor-003', packets[2].text, 'fixture', 'v2');
+await createRecord(db, 'vendor-003', packets[2].text, 'fixture', 'v2');
 db.close();
 console.log('Seeded 3 vendors, users vendor-a, vendor-b, staff, and the VN-003 sample record.');
