@@ -18,7 +18,7 @@ Rules:
 
 export const PROMPTS: Record<PromptVersion, string> = {
   v1: BASE_PROMPT,
-  // v2 adds the rule learned from a reviewer correction: "starts at $95" must not become a flat per-visit price.
+  // v2 adds an explicit rule so "starts at $95" does not become a flat per-visit price.
   v2: `${BASE_PROMPT}
 - Qualifiers change the pricing basis: "starts at", "from" or "minimum price" is "starting_at" (keep the unit); a range or estimate is "estimate_range". Use "hourly" or "per_visit" only for a firm price. Put minimums in "minimum", and conditions, fees and effective dates in "qualifiers".`,
 };

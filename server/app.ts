@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
 import express, { type NextFunction, type Request, type Response } from 'express';
-import { parseDraft } from './policy.ts';
+import { checkCitations, parseDraft } from './policy.ts';
 import { createRecord, toRecord } from './records.ts';
 import { TEXT_FIELDS, type Draft, type User } from './types.ts';
 
@@ -89,7 +89,7 @@ export function createApp(db: DatabaseSync) {
     const edits = req.body?.draft;
     if (!edits || typeof edits !== 'object' || Array.isArray(edits)) throw new HttpError(400, 'Send the fields to change in "draft".');
     // Merged onto the current draft so omitted fields are kept. Citations and flags are the model's evidence and cannot be edited.
-    const next = parseDraft({ ...current, ...edits, sources: current.sources, flags: current.flags });
+    const next = checkCitations(parseDraft({ ...current, ...edits, sources: current.sources, flags: current.flags }), row.source_text);
     const changed = REVIEWED_FIELDS.filter((f) => JSON.stringify(current[f]) !== JSON.stringify(next[f]));
     if (changed.length === 0) return void send(res, row.id);
     const reason = String(req.body?.reason ?? '').trim();

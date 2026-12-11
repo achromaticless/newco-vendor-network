@@ -96,6 +96,15 @@ test('2. pricing basis and qualifiers survive extraction and saving', async (t) 
   const partial = await call(staff, 'PUT', `/records/${garden.id}`, { draft: { phone: '843-555-0199' }, reason: 'New phone' });
   assert.deepEqual(partial.body.draft, { ...garden.draft, phone: '843-555-0199' });
 
+  // A quote that is not in the source is flagged, and fixing it clears the flag.
+  const quoted = async (quote: string) => {
+    const [first, ...rest] = garden.draft.pricing;
+    const res = await call(staff, 'PUT', `/records/${garden.id}`, { draft: { pricing: [{ ...first, quote }, ...rest] }, reason: 'quote' });
+    return res.body.draft.flags.length;
+  };
+  assert.equal(await quoted('Not in the packet.'), 1);
+  assert.equal(await quoted(garden.draft.pricing[0].quote), 0);
+
   const invented = { ...garden.draft, pricing: [{ basis: 'quote_required', amount: 50 }] };
   assert.equal((await call(staff, 'PUT', `/records/${garden.id}`, { draft: invented, reason: 'x' })).status, 400);
 });
@@ -111,6 +120,8 @@ test('2b. recorded real model output keeps basis and qualifiers, with citations 
     const args = recorded.trace.at(-1).toolCalls.find((c: any) => c.name === 'submit_draft').args;
     const draft = checkCitations(parseDraft(args), source);
     assert.deepEqual(draft.pricing.map((p) => p.basis), expected[i]);
+    const kept = draft.pricing.map((p) => `${p.minimum} ${p.qualifiers}`).join(' ');
+    assert.match(kept, [/one hour/, /two visits per month/, /after walkthrough/][i]);
     assert.ok(draft.pricing.filter((p) => p.basis === 'quote_required').every((p) => p.amount === null));
     assert.deepEqual(draft.flags.filter((f) => f.message.startsWith('The cited text')), []);
   });

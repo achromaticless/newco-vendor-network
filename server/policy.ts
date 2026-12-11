@@ -93,6 +93,8 @@ export function parseDraft(value: unknown): Draft {
 
 export const emptyDraft = (): Draft => parseDraft({});
 
+const CITATION_FLAG = 'The cited text was not found in the original source.';
+
 /** Flags any citation that is not literally in the source, so the reviewer does not trust it. */
 export function checkCitations(draft: Draft, sourceText: string): Draft {
   const cited: [string, string][] = [
@@ -103,8 +105,9 @@ export function checkCitations(draft: Draft, sourceText: string): Draft {
   ];
   const flags = cited
     .filter(([, quote]) => quote && !sourceText.includes(quote))
-    .map(([field]): Flag => ({ type: 'conflict', field, message: 'The cited text was not found in the original source.' }));
-  return { ...draft, flags: [...draft.flags, ...flags] };
+    .map(([field]): Flag => ({ type: 'conflict', field, message: CITATION_FLAG }));
+  // Recomputed each time, so a corrected quote clears its flag. The model's own flags are kept.
+  return { ...draft, flags: [...draft.flags.filter((f) => f.message !== CITATION_FLAG), ...flags] };
 }
 
 /** Valid through the expiry date, inclusive. Compared with the policy date, not today. */
