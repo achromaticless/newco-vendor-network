@@ -1,0 +1,113 @@
+<!doctype html>
+<style>
+  .w{font-family:var(--font-sans);font-size:12.5px;line-height:1.45}
+  h2{font-size:14px;margin:22px 0 8px}
+  h2:first-child{margin-top:0}
+  .box{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:10px 12px;min-width:0}
+  .box b{display:block;font-size:13px;margin-bottom:2px}
+  .dim{color:var(--muted-foreground)}
+  .flow{display:flex;align-items:stretch;gap:6px;flex-wrap:wrap}
+  .flow .box{flex:1 1 140px}
+  .arrow{align-self:center;color:var(--muted-foreground);font-size:16px}
+  pre{font-family:var(--font-mono);font-size:12px;background:var(--code-background);border-radius:var(--radius);padding:16px;margin:0;overflow-x:auto;line-height:1.55}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:12px}
+  table{width:100%;border-collapse:collapse;font-family:var(--font-mono);font-size:12px}
+  td{padding:2px 0;border-top:1px solid var(--border);vertical-align:top}
+  td+td{text-align:right;color:var(--muted-foreground);padding-left:8px}
+  .k{color:var(--info);font-weight:600}
+</style>
+<div class="w">
+
+<h2>Architecture</h2>
+<div class="flow">
+  <div class="box"><b>React UI</b><span class="dim">Login · Intake · Review · Approved list</span></div>
+  <div class="arrow">⇄</div>
+  <div class="box"><b>Node API</b><span class="dim">Sessions, own-vendor access, staff-only approval</span></div>
+  <div class="arrow">⇄</div>
+  <div class="box"><b>SQLite</b><span class="dim">Persists across restarts</span></div>
+</div>
+<div class="grid" style="margin-top:12px">
+  <div class="box"><b>Product agent (drafts only)</b>Gemini picks a tool:<br><code>check_credential_expiry</code> · <code>submit_draft</code><br><span class="dim">Fallbacks: SIMULATED fixture mode, manual entry</span></div>
+  <div class="box"><b>Approval policy (no AI)</b>Pure function over <code>demo_policy.json</code><br><span class="dim">Returns blockers. Empty list = approvable. As of 2026-12-08.</span></div>
+</div>
+
+<h2>Workflow</h2>
+<div class="flow">
+  <div class="box"><b>1. Intake</b><span class="dim">Vendor pastes packet</span></div><div class="arrow">→</div>
+  <div class="box"><b>2. AI draft</b><span class="dim">Fields, citations, flags</span></div><div class="arrow">→</div>
+  <div class="box"><b>3. Review</b><span class="dim">Staff corrects and verifies evidence</span></div><div class="arrow">→</div>
+  <div class="box"><b>4. Approval</b><span class="dim">Blocked until policy passes</span></div><div class="arrow">→</div>
+  <div class="box"><b>5. Approved list</b></div>
+</div>
+
+<h2>Project structure</h2>
+<pre>newco-vendor-network/
+├── web/                  React + TypeScript (Vite)
+│   └── main.tsx          screens and API calls
+├── server/               Node.js API
+│   ├── app.ts            routes, auth, permissions
+│   ├── policy.ts         validation and approval rules
+│   ├── agent.ts          Gemini tool-calling agent, prompts v1/v2
+│   ├── fixtures.ts       deterministic simulated output
+│   ├── db.ts             schema and seed users
+│   └── index.ts          server entry point
+├── test/
+│   └── critical.test.ts  access · pricing · credentials
+├── data/                 demo_policy.json, vendor_packets.json
+├── docs/                 live model trace, before/after
+├── .env.example
+└── README.md</pre>
+
+<h2>Database</h2>
+<div class="grid">
+  <div class="box"><b>vendors</b><table>
+    <tr><td class="k">id</td><td>PK, e.g. vendor-001</td></tr>
+    <tr><td>name</td><td></td></tr>
+  </table></div>
+  <div class="box"><b>users</b><table>
+    <tr><td class="k">id</td><td>PK</td></tr>
+    <tr><td>username, password</td><td>demo only</td></tr>
+    <tr><td>role</td><td>vendor | staff</td></tr>
+    <tr><td class="k">vendor_id</td><td>FK → vendors.id, null for staff</td></tr>
+  </table></div>
+  <div class="box"><b>sessions</b><table>
+    <tr><td class="k">token</td><td>PK</td></tr>
+    <tr><td class="k">user_id</td><td>FK → users.id</td></tr>
+  </table></div>
+  <div class="box"><b>records</b><table>
+    <tr><td class="k">id</td><td>PK</td></tr>
+    <tr><td class="k">vendor_id</td><td>FK → vendors.id (owner)</td></tr>
+    <tr><td>source_text</td><td>original, never edited</td></tr>
+    <tr><td>status</td><td>draft | approved</td></tr>
+    <tr><td>draft</td><td>JSON, reviewed values</td></tr>
+    <tr><td>suggestion</td><td>JSON, original AI output</td></tr>
+    <tr><td>mode</td><td>live | fixture | manual</td></tr>
+    <tr><td>prompt_version, model</td><td>v1 | v2</td></tr>
+    <tr><td>trace, ai_error</td><td></td></tr>
+    <tr><td>insurance_verified_by</td><td>staff</td></tr>
+    <tr><td>license_verified_by</td><td>staff</td></tr>
+    <tr><td>approved_by, approved_at</td><td>staff</td></tr>
+    <tr><td>created_at</td><td></td></tr>
+  </table></div>
+  <div class="box"><b>corrections</b><table>
+    <tr><td class="k">id</td><td>PK</td></tr>
+    <tr><td class="k">record_id</td><td>FK → records.id</td></tr>
+    <tr><td>field</td><td></td></tr>
+    <tr><td>original</td><td>AI suggestion</td></tr>
+    <tr><td>corrected</td><td>staff value</td></tr>
+    <tr><td>source</td><td>quoted text</td></tr>
+    <tr><td>reason</td><td>required</td></tr>
+    <tr><td>actor, created_at</td><td></td></tr>
+  </table></div>
+</div>
+<p class="dim">vendors 1—N users · vendors 1—N records · users 1—N sessions · records 1—N corrections</p>
+
+<h2>Inside records.draft (JSON)</h2>
+<pre>company, contactName, email, phone, category, serviceAreas[], availability
+pricing[]  { service, basis, amount, amountMax, unit, minimum, qualifiers, quote }
+           basis: hourly | per_visit | starting_at | estimate_range | quote_required
+insurance  { reference, expiry, quote }
+license    { reference, expiry, quote }
+sources    { field → verbatim quote }
+flags[]    { type: missing | conflict, field, message }</pre>
+</div>

@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+*.db
+.DS_Store
+.impeccable/
+# confidential assessment material
+*.pdf
+*.zip
+NewCo_Vendor_Network_Test_Fixtures/
