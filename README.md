@@ -105,7 +105,8 @@ what remains unproven: [`docs/before-after.md`](docs/before-after.md).
 
 ## Known gaps
 
-- Demo authentication only: plaintext passwords, sessions never expire, no rate limiting.
+- Demo authentication only: shared public passwords (stored as salted scrypt hashes), sessions never
+  expire, no rate limiting.
 - The citation check proves a quote exists, not that it supports the value.
 - The model was run a handful of times on three packets. There is no evaluation set.
 - No retry when the model is overloaded or rate-limited (both happened); the fallback is manual entry.

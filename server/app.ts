@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import type { DatabaseSync } from 'node:sqlite';
+import { verifyPassword } from './db.ts';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { checkCitations, parseDraft } from './policy.ts';
 import { createRecord, toRecord } from './records.ts';
@@ -25,7 +26,7 @@ export function createApp(db: DatabaseSync) {
   app.post('/api/login', (req, res) => {
     const { username, password } = req.body ?? {};
     const row: any = db.prepare('SELECT * FROM users WHERE username = ?').get(String(username));
-    if (!row || row.password !== password) throw new HttpError(401, 'Wrong username or password.');
+    if (!row || !verifyPassword(String(password ?? ''), row.password_hash)) throw new HttpError(401, 'Wrong username or password.');
     const token = randomUUID();
     db.prepare('INSERT INTO sessions (token, user_id) VALUES (?, ?)').run(token, row.id);
     res.json({ token, user: toUser(row) });

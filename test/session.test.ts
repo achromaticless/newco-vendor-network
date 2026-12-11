@@ -20,9 +20,11 @@ test('demo sessions identify the user, and the database enforces one vendor per 
   }
 
   assert.equal((await login('staff', 'wrong')).status, 401);
+  const { password_hash } = db.prepare("SELECT password_hash FROM users WHERE username = 'staff'").get() as any;
+  assert.ok(!password_hash.includes('demo-staff'), 'password must not be stored in plain text');
   assert.equal((await fetch(`${url}/records`)).status, 401);
 
-  const insert = db.prepare('INSERT INTO users (username, password, role, vendor_id) VALUES (?, ?, ?, ?)');
+  const insert = db.prepare('INSERT INTO users (username, password_hash, role, vendor_id) VALUES (?, ?, ?, ?)');
   assert.throws(() => insert.run('x', 'x', 'staff', 'vendor-001'), /CHECK/);
   assert.throws(() => insert.run('y', 'y', 'vendor', null), /CHECK/);
   assert.throws(() => insert.run('z', 'z', 'vendor', 'vendor-999'), /FOREIGN KEY/);

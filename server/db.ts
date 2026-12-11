@@ -1,3 +1,4 @@
+import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
 
@@ -10,12 +11,24 @@ const VENDORS = [
   ['vendor-003', 'Island Clean Demo'],
 ] as const;
 
-// shortcut: plaintext demo passwords for three seeded accounts, use a real identity provider before any real user.
+// shortcut: demo passwords are public and live in the code, use a real identity provider before any real user.
 const USERS = [
   ['vendor-a', 'demo-vendor-a', 'vendor', 'vendor-001'],
   ['vendor-b', 'demo-vendor-b', 'vendor', 'vendor-002'],
   ['staff', 'demo-staff', 'staff', null],
 ] as const;
+
+const scrypt = (password: string, salt: string) => scryptSync(password, salt, 32);
+
+function hashPassword(password: string) {
+  const salt = randomBytes(16).toString('hex');
+  return `${salt}:${scrypt(password, salt).toString('hex')}`;
+}
+
+export function verifyPassword(password: string, stored: string) {
+  const [salt, hash] = stored.split(':');
+  return timingSafeEqual(scrypt(password, salt), Buffer.from(hash, 'hex'));
+}
 
 export function openDb(path = DB_PATH) {
   const db = new DatabaseSync(path);
@@ -28,7 +41,7 @@ export function openDb(path = DB_PATH) {
     CREATE TABLE IF NOT EXISTS users (
       id INTEGER PRIMARY KEY,
       username TEXT NOT NULL UNIQUE,
-      password TEXT NOT NULL,
+      password_hash TEXT NOT NULL,         -- salt:scrypt
       role TEXT NOT NULL CHECK (role IN ('vendor', 'staff')),
       vendor_id TEXT REFERENCES vendors(id),
       -- a vendor user belongs to exactly one vendor, staff to none
@@ -71,7 +84,7 @@ export function openDb(path = DB_PATH) {
   const vendor = db.prepare('INSERT OR IGNORE INTO vendors (id, name) VALUES (?, ?)');
   for (const row of VENDORS) vendor.run(...row);
   // Not "OR IGNORE": that would also silently skip a row that breaks a CHECK constraint.
-  const user = db.prepare('INSERT INTO users (username, password, role, vendor_id) VALUES (?, ?, ?, ?) ON CONFLICT (username) DO NOTHING');
-  for (const row of USERS) user.run(...row);
+  const user = db.prepare('INSERT INTO users (username, password_hash, role, vendor_id) VALUES (?, ?, ?, ?) ON CONFLICT (username) DO NOTHING');
+  for (const [name, password, role, vendorId] of USERS) user.run(name, hashPassword(password), role, vendorId);
   return db;
 }
