@@ -44,3 +44,4 @@ only review. To confirm: does the office also receive packets by email and need 
 3. Edit: added "one unbroken passage... Never join separate sentences" to the prompt.
 4. Re-ran all three packets: no citation flags. Test 2b now checks this on the recorded output.
 - Block 4 (React UI from the approved design) done Dec 10, ~21:01 CST. Full flow checked in a headless browser.
+- Block 5 (one learning: prompt v1 -> v2, docs/before-after.md) done Dec 10, ~21:36 CST. npm test 7/7.

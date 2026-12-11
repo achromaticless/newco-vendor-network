@@ -1,5 +1,6 @@
 // Deterministic SIMULATED output for the three sample packets, so the app can be reviewed without a key.
 import packets from '../data/vendor_packets.json' with { type: 'json' };
+import type { PromptVersion } from './types.ts';
 
 const none = { reference: '', expiry: '', quote: '' };
 
@@ -83,8 +84,15 @@ const drafts: Record<string, object> = {
   },
 };
 
-export function fixtureDraft(sourceText: string): object {
+// Replays the mistake the live model made with prompt v1 (docs/traces/VN-002-v1.json): two separate
+// sentences joined into one quote, skipping the sentence between them.
+const V1_STITCHED_QUOTE = 'Maintenance starts at $95 per visit, minimum two visits per month. Rates effective December 1, 2026.';
+
+export function fixtureDraft(sourceText: string, version: PromptVersion): object {
   const packet = packets.find((p) => p.text === sourceText.trim());
   if (!packet) throw new Error('Fixture mode only covers the three sample packets.');
-  return drafts[packet.packet_id];
+  const draft = drafts[packet.packet_id] as { pricing: object[] };
+  if (packet.packet_id !== 'VN-002' || version !== 'v1') return draft;
+  const [first, ...rest] = draft.pricing;
+  return { ...draft, pricing: [{ ...first, quote: V1_STITCHED_QUOTE }, ...rest] };
 }

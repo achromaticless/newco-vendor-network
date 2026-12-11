@@ -1,0 +1,52 @@
+{
+  "id": 1,
+  "field": "pricing",
+  "original": [
+    {
+      "service": "Maintenance",
+      "basis": "starting_at",
+      "amount": 95,
+      "amountMax": null,
+      "unit": "visit",
+      "minimum": "two visits per month",
+      "qualifiers": "Effective December 1, 2026.",
+      "quote": "Maintenance starts at $95 per visit, minimum two visits per month. Rates effective December 1, 2026."
+    },
+    {
+      "service": "Irrigation repairs",
+      "basis": "quote_required",
+      "amount": null,
+      "amountMax": null,
+      "unit": "",
+      "minimum": "",
+      "qualifiers": "Separate quote.",
+      "quote": "Irrigation repairs require a separate quote."
+    }
+  ],
+  "corrected": [
+    {
+      "service": "Maintenance",
+      "basis": "starting_at",
+      "amount": 95,
+      "amountMax": null,
+      "unit": "visit",
+      "minimum": "two visits per month",
+      "qualifiers": "Effective December 1, 2026.",
+      "quote": "Maintenance starts at $95 per visit, minimum two visits per month."
+    },
+    {
+      "service": "Irrigation repairs",
+      "basis": "quote_required",
+      "amount": null,
+      "amountMax": null,
+      "unit": "",
+      "minimum": "",
+      "qualifiers": "Separate quote.",
+      "quote": "Irrigation repairs require a separate quote."
+    }
+  ],
+  "source": "Maintenance starts at $95 per visit, minimum two visits per month. Rates effective December 1, 2026. | Irrigation repairs require a separate quote.",
+  "reason": "The quote joined two separate sentences and skipped the one between them, so it is not in the source.",
+  "actor": "staff",
+  "createdAt": "2026-12-11T03:35:51.980Z"
+}

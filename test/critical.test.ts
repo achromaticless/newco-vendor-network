@@ -127,6 +127,27 @@ test('2b. recorded real model output keeps basis and qualifiers, with citations 
   });
 });
 
+test('learning: the v1 broken quote is flagged, the staff correction is saved, and v2 does not repeat it', async (t) => {
+  const { call, vendorB, staff } = await start(t);
+  const submit = async (promptVersion: string) =>
+    (await call(vendorB, 'POST', '/records', { text: vn002, mode: 'fixture', promptVersion })).body;
+
+  const before = await submit('v1');
+  assert.ok(before.draft.flags.some((f: any) => f.field === 'pricing line 1'));
+
+  const [first, ...rest] = before.draft.pricing;
+  const quote = 'Maintenance starts at $95 per visit, minimum two visits per month.';
+  const fixed = (await call(staff, 'PUT', `/records/${before.id}`, { draft: { pricing: [{ ...first, quote }, ...rest] }, reason: 'Quote joined two sentences' })).body;
+  assert.deepEqual(fixed.draft.flags, []);
+  const [c] = fixed.corrections;
+  assert.deepEqual([c.field, c.actor, c.reason], ['pricing', 'staff', 'Quote joined two sentences']);
+  assert.equal(c.original[0].quote, first.quote);
+  assert.equal(c.corrected[0].quote, quote);
+  assert.ok(c.source && c.createdAt);
+
+  assert.deepEqual((await submit('v2')).draft.flags, []);
+});
+
 test('3. missing or expired required credentials block approval', async (t) => {
   const { db, call, vendorA, staff } = await start(t);
   const verify = (id: number, evidence: string) => call(staff, 'POST', `/records/${id}/verify`, { evidence, verified: true });
