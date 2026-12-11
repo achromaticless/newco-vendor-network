@@ -27,3 +27,4 @@ only review. To confirm: does the office also receive packets by email and need 
 - Changed suggestion: an earlier AI plan proposed Hono, Vitest and `@google/genai`. We use Express,
   `node:test` and plain `fetch`: fewer dependencies for the same result.
 - Block 2 (rules, API, three required tests in fixture mode): `npm test` 4/4 passing, Dec 10.
+- Review: the agent's second-pass review found that a partial PUT could blank a whole record; fixed by merging and covered by a test.

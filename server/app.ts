@@ -86,8 +86,10 @@ export function createApp(db: DatabaseSync) {
     const row = findRow(user, req.params.id);
     const current: Draft = JSON.parse(row.draft);
     const suggestion: Draft | null = row.suggestion ? JSON.parse(row.suggestion) : null;
-    // Citations and flags are the model's evidence; a reviewer edit cannot rewrite them.
-    const next = parseDraft({ ...req.body?.draft, sources: current.sources, flags: current.flags });
+    const edits = req.body?.draft;
+    if (!edits || typeof edits !== 'object' || Array.isArray(edits)) throw new HttpError(400, 'Send the fields to change in "draft".');
+    // Merged onto the current draft so omitted fields are kept. Citations and flags are the model's evidence and cannot be edited.
+    const next = parseDraft({ ...current, ...edits, sources: current.sources, flags: current.flags });
     const changed = REVIEWED_FIELDS.filter((f) => JSON.stringify(current[f]) !== JSON.stringify(next[f]));
     if (changed.length === 0) return void send(res, row.id);
     const reason = String(req.body?.reason ?? '').trim();
