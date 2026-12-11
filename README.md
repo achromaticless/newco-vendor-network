@@ -147,5 +147,5 @@ Result:          npm test passes (commit 9712ee1).
 
 ## Time spent
 
-About **4 hours** on December 10, from about 18:00 to 21:45 CST: planning, design, implementation
+About **5 hours** on December 10, from about 18:30 to 23:30 CST: planning, design, implementation
 (including a first attempt that we discarded), tests and this README. The Loom recording is extra.
